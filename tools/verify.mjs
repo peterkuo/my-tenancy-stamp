@@ -9,6 +9,7 @@ import { isAllowedPreviewFile } from './preview.mjs';
 import { validateDirectoryNames } from './directory-names.mjs';
 
 const { messages, detectLanguage } = createRequire(import.meta.url)('../locales.js');
+const calc = createRequire(import.meta.url)('../calc.js');
 const read = file => readFileSync(file,'utf8').replaceAll('\r\n','\n');
 
 test('manual update instructions require a visible update control', () => {
@@ -19,17 +20,93 @@ test('manual update instructions require a visible update control', () => {
   assert.doesNotMatch(read('offline.html'), /data-text="(?:updates|browserUpdates|downloadHelp)"/);
 });
 
-test('18 languages, complete labels and primary language fallback', () => {
-  assert.equal(Object.keys(messages).length,18);
+test('(A)-class MY-only ms + en languages, complete labels and primary language fallback', () => {
+  assert.deepEqual(Object.keys(messages).sort(), ['en', 'ms']);
   for (const [lang, t] of Object.entries(messages)) {
-    assert.equal(detectLanguage([lang]),lang);
-    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(),lang+' '+field);
-    for (const [,field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field],field);
+    assert.equal(detectLanguage([lang]), lang);
+    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(), lang + ' ' + field);
+    for (const [, field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field], lang + ' ' + field);
   }
-  assert.equal(detectLanguage(['pl-PL','pt-BR']),'en');
-  assert.equal(detectLanguage(['zh-Hant-CN']),'zh-TW');
-  assert.equal(detectLanguage(['zh-Hans-HK']),'zh-CN');
-  assert.equal(detectLanguage([], 'fr-CA'),'fr');
+  assert.equal(detectLanguage(['ms-MY', 'en-US']), 'ms');
+  assert.equal(detectLanguage(['en-GB', 'ms']), 'en');
+  assert.equal(detectLanguage(['zh-TW', 'ms']), 'en');
+  assert.equal(detectLanguage(['id-ID', 'ms']), 'en');
+  assert.equal(detectLanguage(['pl-PL', 'ms']), 'en');
+  assert.equal(detectLanguage([], 'ms-MY'), 'ms');
+});
+
+test('LAW_META, Stamp Act Item 49(a) calculation accuracy, sen conservation & Date.UTC deadline', () => {
+  assert.equal(calc.LAW_META.region, 'MY');
+  assert.equal(calc.LAW_META.taxYear, '2025-2026');
+  assert.match(calc.LAW_META.effectiveFrom, /^\d{4}-\d{2}-\d{2}$/);
+  assert.match(calc.LAW_META.reviewDue, /^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(calc.LAW_META.authority.includes('LHDN'));
+  assert.match(calc.LAW_META.officialUrl, /^https:\/\//);
+
+  assert.equal(calc.isReviewOverdue(new Date('2026-12-27T00:00:00Z')), false);
+  assert.equal(calc.isReviewOverdue(new Date('2027-01-01T00:00:00Z')), false);
+  assert.equal(calc.isReviewOverdue(new Date('2027-01-02T00:00:00Z')), true);
+
+  // Current 2025-2026 Finance Act 2024 schedule: RM 2,000/mo -> RM 24,000/yr -> 96 RM250 blocks
+  const le1 = calc.calculateStampDuty(200_000, 'le1', 1, 'current');
+  assert.equal(le1.annualRentSen, 2_400_000);
+  assert.equal(le1.blocks, 96);
+  assert.equal(le1.baseDutySen, 9_600);
+  assert.equal(le1.duplicateDutySen, 1_000);
+  assert.equal(le1.totalStampDutySen, 10_600);
+
+  assert.equal(calc.calculateStampDuty(200_000, '1to3', 0, 'current').baseDutySen, 28_800);
+  assert.equal(calc.calculateStampDuty(200_000, '3to5', 0, 'current').baseDutySen, 48_000);
+  assert.equal(calc.calculateStampDuty(200_000, 'gt5', 0, 'current').baseDutySen, 67_200);
+
+  // Ceiling to RM 250 block: RM 1,550/mo = RM 18,600/yr -> ceil(18600 / 250) = 75 blocks
+  const ceilCase = calc.calculateStampDuty(155_000, 'le1', 0, 'current');
+  assert.equal(ceilCase.blocks, 75);
+  assert.equal(ceilCase.baseDutySen, 7_500);
+
+  // Section 36CB minimum RM 10 duty when annual rent > 0
+  const minCase = calc.calculateStampDuty(10_000, 'le1', 0, 'current'); // RM 100/mo = RM 1,200/yr = 5 blocks * RM1 = RM5 -> RM10 min
+  assert.equal(minCase.blocks, 5);
+  assert.equal(minCase.rawBaseDutySen, 500);
+  assert.equal(minCase.minDutyApplied, true);
+  assert.equal(minCase.baseDutySen, 1_000);
+
+  // Zero rent yields 0 duty
+  const zeroCase = calc.calculateStampDuty(0, 'le1', 2, 'current');
+  assert.equal(zeroCase.totalStampDutySen, 0);
+
+  // Legacy pre-2025 schedule: RM 2,400 exemption + RM 1 / RM 2 / RM 4
+  const legZero = calc.calculateStampDuty(20_000, 'le1', 0, 'legacy'); // RM 200/mo = RM 2,400/yr -> RM 0
+  assert.equal(legZero.dutiableSen, 0);
+  assert.equal(legZero.baseDutySen, 0);
+  const leg2k = calc.calculateStampDuty(200_000, '1to3', 0, 'legacy'); // (24,000 - 2,400) / 250 = 86.4 -> 87 * RM 2 = RM 174
+  assert.equal(leg2k.blocks, 87);
+  assert.equal(leg2k.baseDutySen, 17_400);
+
+  // Integer sen conservation invariant: refundable + non-refundable === totalMoveInCash
+  const res = calc.calculateTenancy({
+    monthlyRentSen: 175_555, // RM 1,755.55
+    termKey: '1to3',
+    duplicateCopies: 2,
+    securityMonths: 2,
+    advanceMonths: 1,
+    utilityMonths: 0.5,
+    extraFeesSen: 15_000
+  });
+  assert.equal(res.refundableTotalSen + res.nonRefundableTotalSen, res.totalMoveInCashSen);
+
+  // Date.UTC 30-day LHDN stamping deadline (leap year Feb 29 -> Mar 30)
+  const leap = calc.computeStampingDeadlineUtc('2024-02-29', new Date('2024-03-10T12:00:00Z'));
+  assert.equal(leap.valid, true);
+  assert.equal(leap.deadlineIso, '2024-03-30');
+  assert.equal(leap.daysRemaining, 20);
+  assert.equal(leap.isOverdue, false);
+
+  const overdue = calc.computeStampingDeadlineUtc('2025-01-01', new Date('2025-02-05T00:00:00Z'));
+  assert.equal(overdue.deadlineIso, '2025-01-31');
+  assert.equal(overdue.daysRemaining, -5);
+  assert.equal(overdue.isOverdue, true);
+  assert.equal(calc.computeStampingDeadlineUtc('2025-02-30').valid, false);
 });
 
 test('one portable file with same version and full license', () => {
@@ -107,9 +184,9 @@ test('Help distinguishes browser and installed updates from fixed offline files'
     assert.ok(t.updates.includes(t.checkUpdate) && t.downloadHelp.includes('HTML'));
     assert.ok(t.updates && t.browserUpdates && t.updates !== t.browserUpdates && t.fixedVersion.includes('HTML'));
   }
-  assert.equal(messages['zh-TW'].checkUpdate,'檢查更新並安裝');
+  assert.equal(messages.ms.checkUpdate, 'Semak kemas kini dan pasang');
   assert.match(page, /<dialog\b(?:(?!<\/dialog>)[\s\S])*id="update"/);
-  assert.match(messages['zh-TW'].fixedVersion, /即使連網也不會自動更新/);
+  assert.match(messages.ms.fixedVersion, /tidak mengemas kini dirinya sendiri/);
 });
 
 test('a download keeps the blank HTML for the displayed release', async () => {
@@ -202,7 +279,7 @@ test('reserve extra space below the top inset', () => {
 
 test('localized public directory names', t => {
   const names = JSON.parse(read('tools/directory-names.json'));
-  assert.deepEqual(Object.keys(names).sort(), Object.keys(messages).sort());
+  assert.equal(Object.keys(names).length, 18);
   if (Object.values(names).every(name => name === '')) {
     return t.skip('Starter only. Fill all 18 names in tools/directory-names.json before publishing.');
   }

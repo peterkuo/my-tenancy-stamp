@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-region="MY">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="my-tenancy-stamp — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="Malaysia Tenancy Agreement Stamp Duty (Stamp Act 1949 Item 49(a) &amp; Finance Act 2024) and 2+1+0.5 deposit offline calculator.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="my-tenancy-stamp">
-  <meta property="og:description" content="my-tenancy-stamp — a simple offline counter for phones, tablets and desktops.">
-  <title>my-tenancy-stamp</title>
+  <meta property="og:title" content="MY Tenancy Stamp &amp; Deposit">
+  <meta property="og:description" content="Calculate Malaysia LHDN tenancy stamp duty (RM1/RM3/RM5/RM7 per RM250) and 2+1+0.5 move-in deposits offline.">
+  <title>MY Tenancy Stamp &amp; Deposit</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -25,18 +26,260 @@
 </head>
 <body>
   <main>
-    <header>
-      <strong dir="ltr">my-tenancy-stamp</strong>
-      <small id="version" dir="ltr"></small>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle" data-text="appTitle">MY Tenancy Stamp &amp; Deposit</strong>
+          <span class="region-badge" dir="ltr">MY</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div id="reviewDueBanner" class="review-banner" role="status" hidden>
+      <svg class="inline-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 20h20L12 3z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg>
+      <span data-text="reviewDueNotice">Tax year notice: Please verify the latest LHDN / Stamp Act schedule before filing. Calculation remains active for reference.</span>
+    </div>
+
+    <div class="mobile-hero" aria-live="polite">
+      <div class="mobile-hero-cell">
+        <span class="mobile-hero-label" data-text="mobileTotalLabel">Move-in cash</span>
+        <strong id="mobileTotalOut" class="num" dir="ltr">RM 7,106.00</strong>
+      </div>
+      <div class="mobile-hero-divider" aria-hidden="true"></div>
+      <div class="mobile-hero-cell">
+        <span class="mobile-hero-label" data-text="mobileStampLabel">Stamp duty</span>
+        <strong id="mobileStampOut" class="num accent-text" dir="ltr">RM 106.00</strong>
+      </div>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button id="tabCalc" type="button" role="tab" aria-selected="true" aria-controls="panelCalc" data-text="tabCalc">Calculator</button>
+      <button id="tabSheet" type="button" role="tab" aria-selected="false" aria-controls="panelSheet" data-text="tabSheet">Breakdown &amp; A4</button>
+    </nav>
+
+    <div class="workspace">
+      <section id="panelCalc" class="panel is-active" aria-labelledby="tabCalc">
+        <div class="card">
+          <div class="card-head">
+            <h1 class="card-title" data-text="rentSectionTitle">1. Rent &amp; Lease Term</h1>
+            <span class="tag-pill" data-text="regionTag">Malaysia · Stamp Act 1949</span>
+          </div>
+
+          <div class="field">
+            <label for="monthlyRent" class="label" data-text="monthlyRentLabel">Monthly rent (RM)</label>
+            <div class="stepper">
+              <button id="rentDown" type="button" aria-label="-100">−100</button>
+              <input id="monthlyRent" type="number" inputmode="decimal" min="0" max="1000000" step="50" value="2000" size="1" dir="ltr">
+              <button id="rentUp" type="button" aria-label="+100">+100</button>
+            </div>
+            <small id="annualRentPreview" class="muted num" dir="ltr">Annual rent: RM 24,000.00 · 96 × RM 250 units</small>
+            <div class="preset-row" role="group" aria-label="Quick rent presets">
+              <button type="button" class="preset-btn" data-rent="1200">RM 1,200</button>
+              <button type="button" class="preset-btn" data-rent="1800">RM 1,800</button>
+              <button type="button" class="preset-btn" data-rent="2000">RM 2,000</button>
+              <button type="button" class="preset-btn" data-rent="2500">RM 2,500</button>
+              <button type="button" class="preset-btn" data-rent="3500">RM 3,500</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label" data-text="termLabel">Tenancy duration (Item 49(a))</span>
+            <div class="term-grid" role="group" aria-label="Tenancy duration">
+              <button type="button" class="seg-btn" data-term="le1" aria-pressed="true">
+                <strong data-text="termLe1">≤ 1 year</strong>
+                <small id="termSubLe1" class="num" dir="ltr" data-text="termLe1Sub">RM 1 / RM 250</small>
+              </button>
+              <button type="button" class="seg-btn" data-term="1to3" aria-pressed="false">
+                <strong data-text="term1to3">1–3 years</strong>
+                <small id="termSub1to3" class="num" dir="ltr" data-text="term1to3Sub">RM 3 / RM 250</small>
+              </button>
+              <button type="button" class="seg-btn" data-term="3to5" aria-pressed="false">
+                <strong data-text="term3to5">3–5 years</strong>
+                <small id="termSub3to5" class="num" dir="ltr" data-text="term3to5Sub">RM 5 / RM 250</small>
+              </button>
+              <button type="button" class="seg-btn" data-term="gt5" aria-pressed="false">
+                <strong data-text="termGt5">&gt; 5 years</strong>
+                <small id="termSubGt5" class="num" dir="ltr" data-text="termGt5Sub">RM 7 / RM 250</small>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title" data-text="depositSectionTitle">2. Deposit Structure (2 + 1 + 0.5)</h2>
+          </div>
+          <p class="muted small-note" data-text="depositSubtitle">Standard Malaysian residential upfront schedule</p>
+
+          <div class="dep-grid">
+            <label class="field">
+              <span class="label-sm" data-text="secMonthsLabel">Security (mo)</span>
+              <select id="secMonths" dir="ltr">
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="1.5">1.5</option>
+                <option value="2" selected>2</option>
+                <option value="2.5">2.5</option>
+                <option value="3">3</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="label-sm" data-text="advMonthsLabel">Advance (mo)</span>
+              <select id="advMonths" dir="ltr">
+                <option value="0">0</option>
+                <option value="1" selected>1</option>
+                <option value="2">2</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="label-sm" data-text="utilMonthsLabel">Utility (mo)</span>
+              <select id="utilMonths" dir="ltr">
+                <option value="0">0</option>
+                <option value="0.5" selected>0.5</option>
+                <option value="1">1</option>
+              </select>
+            </label>
+          </div>
+
+          <details id="advancedBox" class="adv-details">
+            <summary>
+              <span data-text="advancedToggle">Options: Duplicate copies, Admin fee, Signing date &amp; Pre-2025 rule</span>
+              <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </summary>
+            <div class="adv-body">
+              <div class="field">
+                <label for="duplicateCopies" class="label-sm" data-text="dupCopiesLabel">Duplicate stamped copies (RM 10 each)</label>
+                <div class="stepper stepper-sm">
+                  <button id="dupDown" type="button" aria-label="-1">−</button>
+                  <input id="duplicateCopies" type="number" inputmode="numeric" min="0" max="5" step="1" value="1" size="1" dir="ltr">
+                  <button id="dupUp" type="button" aria-label="+1">+</button>
+                </div>
+                <small class="muted" data-text="dupCopiesHint">Usually 1 copy for tenant retention (+RM 10)</small>
+              </div>
+
+              <div class="adv-two">
+                <label class="field">
+                  <span class="label-sm" data-text="extraFeesLabel">Access card / agreement fee (RM, optional)</span>
+                  <input id="extraFees" type="number" inputmode="decimal" min="0" max="1000000" step="10" value="0" size="1" dir="ltr">
+                </label>
+                <label class="field">
+                  <span class="label-sm" data-text="signDateLabel">Signing date (optional, 30-day LHDN deadline)</span>
+                  <input id="signDate" type="date" dir="ltr">
+                </label>
+              </div>
+              <small class="muted" data-text="signDateHint">LHDN STAMPS requires stamping within 30 days of execution</small>
+
+              <label class="check-row">
+                <input id="legacyRule" type="checkbox">
+                <span class="check-copy">
+                  <strong data-text="legacyRuleLabel">Use pre-2025 legacy schedule (RM 2,400 exempt · RM 1/2/4)</strong>
+                  <small class="muted" data-text="legacyRuleHint">Finance Act 2024 removed the RM 2,400 exemption from 1 Jan 2025 (min RM 10 duty).</small>
+                </span>
+              </label>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section id="panelSheet" class="panel right-col" aria-labelledby="tabSheet">
+        <div class="print-header">
+          <h1 data-text="printHeading">MALAYSIA TENANCY STAMP DUTY &amp; MOVE-IN DEPOSIT SUMMARY</h1>
+          <p data-text="printSub">Prepared offline · Stamp Act 1949 (Item 49(a), First Schedule)</p>
+        </div>
+
+        <div class="card hero-card" aria-live="polite">
+          <div class="hero-split">
+            <div class="hero-block">
+              <span class="label" data-text="heroTotalLabel">Total Move-In Cash Required</span>
+              <output id="heroTotal" class="hero-num num" dir="ltr">RM 7,106.00</output>
+            </div>
+            <div class="hero-block hero-block-sub">
+              <span class="label" data-text="heroStampLabel">LHDN Stamp Duty</span>
+              <output id="heroStamp" class="hero-stamp num accent-text" dir="ltr">RM 106.00</output>
+            </div>
+          </div>
+
+          <div class="pill-row">
+            <span id="refundablePill" class="split-pill is-refund num">Refundable deposits: RM 5,000.00</span>
+            <span id="nonRefundablePill" class="split-pill num">Upfront rent &amp; fees: RM 2,106.00</span>
+          </div>
+
+          <div id="deadlineCard" class="deadline-box" hidden>
+            <strong data-text="deadlineCardLabel">LHDN 30-day stamping deadline</strong>
+            <span id="deadlineText" class="num"></span>
+          </div>
+        </div>
+
+        <div class="card breakdown-card">
+          <h2 class="section-subhead" data-text="stampSectionHead">LHDN Stamp Duty Breakdown</h2>
+          <dl class="ledger-dl">
+            <div><dt data-text="rowAnnualRent">Annual rent (Monthly × 12)</dt><dd id="valAnnualRent" class="num" dir="ltr">RM 24,000.00</dd></div>
+            <div id="rowExemptWrap" hidden><dt data-text="rowExempt">Pre-2025 RM 2,400 exemption</dt><dd id="valExempt" class="num" dir="ltr">−RM 2,400.00</dd></div>
+            <div><dt data-text="rowDutiable">Dutiable annual rent</dt><dd id="valDutiable" class="num" dir="ltr">RM 24,000.00</dd></div>
+            <div><dt data-text="rowBlocks">RM 250 blocks (rounded up)</dt><dd id="valBlocks" class="num" dir="ltr">96</dd></div>
+            <div><dt data-text="rowTierRate">Tier rate per RM 250 block</dt><dd id="valTierRate" class="num" dir="ltr">RM 1.00</dd></div>
+            <div id="rowMinDutyWrap" hidden><dt data-text="rowMinDuty">Minimum instrument duty (Sec. 36CB)</dt><dd id="valMinDuty" class="num" dir="ltr">RM 10.00</dd></div>
+            <div><dt data-text="rowBaseDuty">Original agreement stamp duty</dt><dd id="valBaseDuty" class="num" dir="ltr">RM 96.00</dd></div>
+            <div id="rowDupWrap"><dt id="lblDupCopies">Duplicate copies (1 × RM 10)</dt><dd id="valDupDuty" class="num" dir="ltr">RM 10.00</dd></div>
+            <div class="dl-subtotal"><dt data-text="rowStampSubtotal">Total stamp duty payable</dt><dd id="valStampSubtotal" class="num accent-text" dir="ltr">RM 106.00</dd></div>
+          </dl>
+
+          <h2 class="section-subhead" data-text="depositSectionHead">Deposits &amp; Move-In Cash</h2>
+          <dl class="ledger-dl">
+            <div><dt><span id="lblSecDeposit">Security deposit (2 mo)</span> <span class="badge-ref" data-text="badgeRefundable">Refundable</span></dt><dd id="valSecDeposit" class="num" dir="ltr">RM 4,000.00</dd></div>
+            <div><dt><span id="lblAdvRental">Advance rental (1 mo · 1st month)</span> <span class="badge-non" data-text="badgeNonRefund">Non-refundable</span></dt><dd id="valAdvRental" class="num" dir="ltr">RM 2,000.00</dd></div>
+            <div><dt><span id="lblUtilDeposit">Utility deposit (0.5 mo)</span> <span class="badge-ref" data-text="badgeRefundable">Refundable</span></dt><dd id="valUtilDeposit" class="num" dir="ltr">RM 1,000.00</dd></div>
+            <div id="rowExtraWrap" hidden><dt><span data-text="rowExtraFees">Access card / admin fee</span> <span class="badge-non" data-text="badgeNonRefund">Non-refundable</span></dt><dd id="valExtraFees" class="num" dir="ltr">RM 0.00</dd></div>
+            <div class="dl-total"><dt data-text="rowMoveInTotal">Total Move-In Cash</dt><dd id="valMoveInTotal" class="num" dir="ltr">RM 7,106.00</dd></div>
+          </dl>
+
+          <div class="action-row">
+            <button id="copySummary" type="button" class="btn-primary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span data-text="copySummary">Copy summary</span>
+            </button>
+            <button id="printBtn" type="button" class="btn-secondary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              <span data-text="printSheet">Print / A4 PDF</span>
+            </button>
+            <button id="loadSampleBtn" type="button" class="btn-ghost" data-text="loadSample">Load sample</button>
+            <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+          </div>
+        </div>
+
+        <div class="disclaimer-box">
+          <strong data-text="disclaimerTitle">Reference &amp; Legal Notice</strong>
+          <p>
+            <span data-text="disclaimerRef">For local estimation reference only.</span>
+            <span data-text="disclaimerLegal">Not formal legal, conveyancing, or tax advice.</span>
+            <span data-text="disclaimerAuthority">2025–2026 schedule · LHDN Malaysia (Stamp Act 1949 Item 49(a) &amp; Finance Act 2024).</span>
+          </p>
+        </div>
+
+        <div class="print-signatures">
+          <div class="sig-box">
+            <span data-text="printLandlord">Landlord / Agent</span>
+            <div class="sig-line"></div>
+            <small data-text="printSignature">Signature</small>
+            <small data-text="printDate">Date</small>
+          </div>
+          <div class="sig-box">
+            <span data-text="printTenant">Tenant</span>
+            <div class="sig-line"></div>
+            <small data-text="printSignature">Signature</small>
+            <small data-text="printDate">Date</small>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
+
   <dialog aria-labelledby="guide">
     <form method="dialog">
       <h2 id="guide" data-text="help">Help</h2>
@@ -47,6 +290,17 @@
       <select id="language" aria-label="Language"></select>
     </div>
     <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-law">
+      <h3 data-text="helpLawTitle">Malaysia Tenancy Stamp Duty &amp; Deposit Rules</h3>
+      <p data-text="helpLawBody"></p>
+      <p class="help-disclaimer">
+        <span data-text="disclaimerRef"></span>
+        <span data-text="disclaimerLegal"></span>
+        <span data-text="disclaimerAuthority"></span>
+      </p>
+    </section>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -68,6 +322,7 @@
     <h3>Android</h3>
     <p data-text="installAndroid"></p>
     <!-- /web:install -->
+
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
@@ -77,6 +332,10 @@
       </div>
     </footer>
   </dialog>
-  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastMsg"></span>
+    <button id="undoToastBtn" type="button" data-text="undo" hidden>Undo</button>
+  </div>
 </body>
 </html>

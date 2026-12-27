@@ -1,41 +1,47 @@
 # my-tenancy-stamp 接手紀錄
 
-## 施工前查核與適用條件
+## 基本識別與發布狀態
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+- **產品名稱**：MY Tenancy Stamp & Deposit（中文：馬來西亞租約印花稅與押金）
+- **地區分類**：**(A) 類硬法規／硬格式地區限定 App**，`data-region="MY"`（Malaysia）
+- **目前版本**：`v001 · Beta`（僅含 `[ms, en]` 雙語介面，轉正摘 `Beta` 前須補齊全 18 語介面）
+- **GitHub 狀態**：**待 GH 發布員統一建倉、推送、啟用 Pages 與投遞 directory-queue**（已完成乾淨本機 `main` 提交與 Local `catalog.mjs` 登記）
+- **已提報共通提案**：`R202`（`proposed`，id `3034` — R161 列印 `[hidden]` 與雙欄重設建議）
 
-## 預覽編號
+## 評審團 2.1 與自動化驗收紀錄（2026-12-27）
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+- **評審團 2.1 最終分數**：**94 / 100**（第二輪複驗：0 P0、0 P1；R105/R161 🟢、R110 🟢、R099/R127 🟢、R053 🟢、R130 🟢、R132/R170 🟢）
+- **`node --test tools/verify.mjs`**：20/20 通過（含 `LAW_META`、`Stamp Act 1949` 2025–2026 現行制／2025 前舊制、RM 10 最低稅額、`sen` 守恆、`Date.UTC()` 30 天期限、`[ms, en]` 回退、18 語 `directory-names.json`、`offline.html` 白名單、SW 一致性）
+- **`stability-lint.mjs . --strict`**：0 error(s), 0 warn(s)
+- **`stability-smoke.mjs my-tenancy-stamp`**：8/8 關全綠
+- **無頭 Edge 實機量測**：
+  - 桌機 `1280×800`：`shRatio = 1.00`，`overflowX = false`，`<header>` = 46px，`.right-col` 無內捲軸且免責聲明完整露於首屏
+  - 手機 `390×844`：`<header>` = 46px（≤ 56px），`Calculator` 分頁 `shRatio = 1.04`、`Breakdown & A4` 分頁 `shRatio = 1.13`，`overflowX = false`
+  - `@media print`（A4）：`.workspace` 單欄滿寬展開，隱藏項目 `[hidden]` 不穿幫，雙欄簽名與三要素免責單頁收齊
 
-## 歷史版本
+## 法規常數與校準重點
 
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
+- `LAW_META`（`calc.js`）：`region: 'MY'`、`taxYear: '2025-2026'`、`effectiveFrom: '2025-01-01'`、`reviewDue: '2027-01-01'`、`authority: 'LHDN Malaysia (Stamp Act 1949, First Schedule Item 49(a) & Finance Act 2024)'`。
+- 若系統日期超過 `reviewDue`，畫面顯示低調黃條 `#reviewDueBanner` 提醒核對最新官方公告並維持開放試算。
+- 2025-01-01 起 Finance Act 2024 已廢除 RM 2,400 免稅額並設 RM 10 最低印花稅（費率依租期為 RM1 / RM3 / RM5 / RM7 per RM250）；另於進階收合區保留「2025 前舊制（RM 2,400 免稅額 · RM1/2/4）」切換供歷史租約對照。
 
-## 正式站瀏覽統計
+## 18 語系一句話自然簡介草稿（R040，供公開目錄上架用）
 
-- 使用 taione 的 GoatCounter，限定正式站 /my-tenancy-stamp/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
-
-## 共用測試清單
-
-依 webapp-kit 的 publishing.md 把 my-tenancy-stamp 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
-
-## GitHub 公開目錄與頂端驗收
-
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
-
-## 專案狀態
-
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
-
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
-
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+- `en`: Calculate Malaysia LHDN tenancy stamp duty (RM1/RM3/RM5/RM7 per RM250) and 2+1+0.5 move-in deposits offline.
+- `zh-TW`: 離線試算馬來西亞 LHDN 租約印花稅（2025–2026 費率與舊制對照）與 2+1+0.5 入住押金明細。
+- `zh-CN`: 离线试算马来西亚 LHDN 租约印花税（2025–2026 税率与旧制对照）与 2+1+0.5 入住押金明细。
+- `ja`: マレーシアの賃貸契約印紙税（LHDN新・旧税率対応）と2+1+0.5入居敷金をオフラインで試算。
+- `ko`: 말레이시아 LHDN 임대차 인지세(RM250 구간별 세율)와 2+1+0.5 입주 보증금을 오프라인으로 계산합니다.
+- `es`: Calcula sin conexión el impuesto de timbre de alquiler en Malasia (LHDN) y el depósito 2+1+0.5.
+- `pt`: Calcule offline o imposto do selo de aluguel na Malásia (LHDN) e o detalhamento da caução 2+1+0.5.
+- `fr`: Calculez hors ligne le droit de timbre de bail en Malaisie (LHDN) et le dépôt d’entrée 2+1+0.5.
+- `de`: Berechnet offline die malaysische Miet-Stempelsteuer (LHDN) und die 2+1+0.5-Kautionsaufschlüsselung.
+- `it`: Calcola offline l’imposta di bollo per affitti in Malesia (LHDN) e il deposito iniziale 2+1+0.5.
+- `ru`: Офлайн-калькулятор гербового сбора за аренду в Малайзии (LHDN) и залога 2+1+0.5 при заселении.
+- `tr`: Malezya kira damga vergisini (LHDN) ve 2+1+0.5 taşınma depozitosu dökümünü çevrimdışı hesaplayın.
+- `ar`: احسب رسوم طوابع عقد الإيجار في ماليزيا (LHDN) وتفصيل التأمين 2+1+0.5 دون اتصال بالإنترنت.
+- `hi`: मलेशिया LHDN किराया स्टाम्प शुल्क और 2+1+0.5 मूव-इन डिपॉज़िट विवरण ऑफ़लाइन गणना करें।
+- `bn`: মালয়েশিয়া LHDN ভাড়া স্ট্যাম্প শুল্ক ও ২+১+০.৫ মুভ-ইন ডিপোজিট অফলাইনে হিসাব করুন।
+- `id`: Hitung bea materai sewa Malaysia (LHDN) dan rincian deposit masuk 2+1+0.5 secara luring.
+- `vi`: Tính ngoại tuyến thuế tem hợp đồng thuê nhà Malaysia (LHDN) và chi tiết tiền cọc 2+1+0.5.
+- `th`: คำนวณอากรแสตมป์สัญญาเช่ามาเลเซีย (LHDN) และรายละเอียดเงินมัดจำ 2+1+0.5 แบบออฟไลน์
