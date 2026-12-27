@@ -45,3 +45,11 @@
 - `id`: Hitung bea materai sewa Malaysia (LHDN) dan rincian deposit masuk 2+1+0.5 secara luring.
 - `vi`: Tính ngoại tuyến thuế tem hợp đồng thuê nhà Malaysia (LHDN) và chi tiết tiền cọc 2+1+0.5.
 - `th`: คำนวณอากรแสตมป์สัญญาเช่ามาเลเซีย (LHDN) และรายละเอียดเงินมัดจำ 2+1+0.5 แบบออฟไลน์
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-27T13:08:22.624Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/my-tenancy-stamp（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/my-tenancy-stamp/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs my-tenancy-stamp --sync --queue` 投遞至 `webApps` 待合批收錄。
