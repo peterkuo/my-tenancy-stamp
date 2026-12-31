@@ -1,0 +1,621 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "my-tenancy-stamp",
+  "cases": [
+    {
+      "id": "MY-LAW-CASE-1",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "my-2025-2026",
+      "evaluationDate": "2026-01-15",
+      "sourceRefs": [
+        "S1:LHDN-Stamp-Act-1949-Item-49a-Finance-Act-2024"
+      ],
+      "input": {
+        "monthlyRent": "2000.00",
+        "termKey": "le1",
+        "regime": "current",
+        "duplicateCopies": "1",
+        "securityMonths": "2",
+        "advanceMonths": "1",
+        "utilityMonths": "0.5",
+        "extraFees": "0.00"
+      },
+      "expected": {
+        "annualRentSen": "2400000",
+        "exemptSen": "0",
+        "dutiableSen": "2400000",
+        "blocks": "96",
+        "ratePerBlockSen": "100",
+        "minDutyApplied": false,
+        "baseDutySen": "9600",
+        "duplicateDutySen": "1000",
+        "totalStampDutySen": "10600",
+        "latePenaltyLe3mSen": "5000",
+        "latePenaltyGt3mSen": "10000",
+        "refundableTotalSen": "500000",
+        "nonRefundableTotalSen": "210600",
+        "totalMoveInCashSen": "710600"
+      },
+      "derivation": [
+        "annualRent = 2000.00 * 12 = RM 24,000.00 (2,400,000 sen); no RM 2,400 exemption under Finance Act 2024",
+        "blocks = ceil(24000 / 250) = 96; rate (<= 1 yr) = RM 1.00",
+        "baseDuty = max(RM 10, 96 * RM 1) = RM 96.00; duplicate = 1 * RM 10 = RM 10.00; total = RM 106.00",
+        "latePenalty: max(50, 9.60) = RM 50.00 (<= 3 mo); max(100, 19.20) = RM 100.00 (> 3 mo)",
+        "deposits: 2*2000 + 0.5*2000 = RM 5,000 refundable; 1*2000 + 106 = RM 2,106 non-refundable; total = RM 7,106.00"
+      ]
+    },
+    {
+      "id": "MY-LAW-CASE-2",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "my-2025-2026",
+      "evaluationDate": "2026-01-15",
+      "sourceRefs": [
+        "S1:LHDN-Stamp-Act-1949-Item-49a-Finance-Act-2024"
+      ],
+      "input": {
+        "monthlyRent": "2000.00",
+        "termKey": "1to3",
+        "regime": "current",
+        "duplicateCopies": "1",
+        "securityMonths": "2",
+        "advanceMonths": "1",
+        "utilityMonths": "0.5",
+        "extraFees": "0.00"
+      },
+      "expected": {
+        "annualRentSen": "2400000",
+        "blocks": "96",
+        "ratePerBlockSen": "300",
+        "baseDutySen": "28800",
+        "duplicateDutySen": "1000",
+        "totalStampDutySen": "29800",
+        "latePenaltyLe3mSen": "5000",
+        "latePenaltyGt3mSen": "10000",
+        "totalMoveInCashSen": "729800"
+      },
+      "derivation": [
+        "annualRent = RM 24,000.00 -> 96 blocks * RM 3.00 (1-3 yr) = RM 288.00",
+        "duplicate = 1 * RM 10 = RM 10.00; totalStampDuty = RM 298.00",
+        "latePenalty: max(50, 28.80) = RM 50.00; max(100, 57.60) = RM 100.00",
+        "totalMoveInCash = RM 7,000.00 + RM 298.00 = RM 7,298.00"
+      ]
+    },
+    {
+      "id": "MY-LAW-CASE-3",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "my-2025-2026",
+      "evaluationDate": "2026-01-15",
+      "sourceRefs": [
+        "S1:LHDN-Stamp-Act-1949-Sec-36CB-RM10-Floor"
+      ],
+      "input": {
+        "monthlyRent": "150.00",
+        "termKey": "le1",
+        "regime": "current",
+        "duplicateCopies": "0",
+        "securityMonths": "2",
+        "advanceMonths": "1",
+        "utilityMonths": "0.5",
+        "extraFees": "0.00"
+      },
+      "expected": {
+        "annualRentSen": "180000",
+        "blocks": "8",
+        "rawBaseDutySen": "800",
+        "minDutyApplied": true,
+        "baseDutySen": "1000",
+        "duplicateDutySen": "0",
+        "totalStampDutySen": "1000",
+        "latePenaltyLe3mSen": "5000",
+        "latePenaltyGt3mSen": "10000"
+      },
+      "derivation": [
+        "annualRent = 150.00 * 12 = RM 1,800.00",
+        "blocks = ceil(1800 / 250) = 8; rawBaseDuty = 8 * RM 1 = RM 8.00 < RM 10.00",
+        "Sec. 36CB minimum instrument duty enforces RM 10.00 (1,000 sen)"
+      ]
+    },
+    {
+      "id": "MY-LAW-CASE-4",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "my-2025-2026",
+      "evaluationDate": "2026-01-15",
+      "sourceRefs": [
+        "S1:LHDN-Stamp-Act-1949-Item-49a-Finance-Act-2024"
+      ],
+      "input": {
+        "monthlyRent": "3000.00",
+        "termKey": "3to5",
+        "regime": "current",
+        "duplicateCopies": "0",
+        "securityMonths": "2",
+        "advanceMonths": "1",
+        "utilityMonths": "0.5",
+        "extraFees": "0.00"
+      },
+      "expected": {
+        "annualRentSen": "3600000",
+        "blocks": "144",
+        "ratePerBlockSen": "500",
+        "baseDutySen": "72000",
+        "totalStampDutySen": "72000",
+        "latePenaltyLe3mSen": "7200",
+        "latePenaltyGt3mSen": "14400"
+      },
+      "derivation": [
+        "annualRent = 3000.00 * 12 = RM 36,000.00 -> 144 blocks * RM 5.00 (>3-5 yr) = RM 720.00",
+        "latePenalty: 10% of 720 = RM 72.00 (> RM 50); 20% of 720 = RM 144.00 (> RM 100)"
+      ]
+    },
+    {
+      "id": "MY-LAW-CASE-5",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "my-2025-2026",
+      "evaluationDate": "2026-01-15",
+      "sourceRefs": [
+        "S2:LHDN-STAMPS-STSDS-2026"
+      ],
+      "input": {
+        "monthlyRent": "5000.00",
+        "termKey": "gt5",
+        "regime": "current",
+        "duplicateCopies": "0",
+        "securityMonths": "2",
+        "advanceMonths": "1",
+        "utilityMonths": "0.5",
+        "extraFees": "0.00"
+      },
+      "expected": {
+        "annualRentSen": "6000000",
+        "blocks": "240",
+        "ratePerBlockSen": "700",
+        "baseDutySen": "168000",
+        "totalStampDutySen": "168000",
+        "latePenaltyLe3mSen": "16800",
+        "latePenaltyGt3mSen": "33600"
+      },
+      "derivation": [
+        "annualRent = 5000.00 * 12 = RM 60,000.00 -> 240 blocks * RM 7.00 (>5 yr) = RM 1,680.00",
+        "latePenalty: 10% = RM 168.00; 20% = RM 336.00"
+      ]
+    },
+    {
+      "id": "MY-CEIL-PENNY-200001",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "my-2025-2026",
+      "evaluationDate": "2026-01-15",
+      "sourceRefs": [
+        "S1:LHDN-Stamp-Act-1949-Item-49a-Finance-Act-2024"
+      ],
+      "input": {
+        "monthlyRent": "2000.01",
+        "termKey": "le1",
+        "regime": "current",
+        "duplicateCopies": "1",
+        "securityMonths": "2",
+        "advanceMonths": "1",
+        "utilityMonths": "0.5",
+        "extraFees": "0.00"
+      },
+      "expected": {
+        "annualRentSen": "2400012",
+        "blocks": "97",
+        "baseDutySen": "9700",
+        "duplicateDutySen": "1000",
+        "totalStampDutySen": "10700",
+        "securityDepositSen": "400002",
+        "advanceRentalSen": "200001",
+        "utilityDepositSen": "100001",
+        "refundableTotalSen": "500003",
+        "nonRefundableTotalSen": "210701",
+        "totalMoveInCashSen": "710704"
+      },
+      "derivation": [
+        "2000.01 * 12 = RM 24,000.12 -> ceil(24000.12 / 250) = 97 blocks -> RM 97.00 + RM 10.00 = RM 107.00",
+        "sec = RM 4,000.02, adv = RM 2,000.01, util = round_half_up(200001 * 5 / 10) = RM 1,000.01",
+        "refundable = 500003 sen; nonRefundable = 200001 + 10700 = 210701 sen; total = RM 7,107.04"
+      ]
+    },
+    {
+      "id": "MY-ZERO-RENT-WITH-DUPS",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "my-2025-2026",
+      "evaluationDate": "2026-01-15",
+      "sourceRefs": [
+        "MY-TENANCY-STAMP-P2-001"
+      ],
+      "input": {
+        "monthlyRent": "0.00",
+        "termKey": "le1",
+        "regime": "current",
+        "duplicateCopies": "2",
+        "securityMonths": "2",
+        "advanceMonths": "1",
+        "utilityMonths": "0.5",
+        "extraFees": "0.00"
+      },
+      "expected": {
+        "annualRentSen": "0",
+        "blocks": "0",
+        "minDutyApplied": false,
+        "baseDutySen": "0",
+        "duplicateDutySen": "0",
+        "totalStampDutySen": "0",
+        "latePenaltyLe3mSen": "0",
+        "latePenaltyGt3mSen": "0",
+        "totalMoveInCashSen": "0"
+      },
+      "derivation": [
+        "Zero rent means no dutiable tenancy instrument: base, duplicate, penalty, and deposits are all RM 0.00"
+      ]
+    },
+    {
+      "id": "MY-LEGACY-200-EXEMPT",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "my-2025-2026",
+      "evaluationDate": "2026-01-15",
+      "sourceRefs": [
+        "Stamp-Act-1949-Pre-2025-Schedule"
+      ],
+      "input": {
+        "monthlyRent": "200.00",
+        "termKey": "le1",
+        "regime": "legacy",
+        "duplicateCopies": "0",
+        "securityMonths": "2",
+        "advanceMonths": "1",
+        "utilityMonths": "0.5",
+        "extraFees": "0.00"
+      },
+      "expected": {
+        "isLegacy": true,
+        "annualRentSen": "240000",
+        "exemptSen": "240000",
+        "dutiableSen": "0",
+        "blocks": "0",
+        "minDutyApplied": false,
+        "baseDutySen": "0",
+        "totalStampDutySen": "0"
+      },
+      "derivation": [
+        "Pre-2025 legacy schedule exempted the first RM 2,400 of annual rent and had no RM 10 floor"
+      ]
+    },
+    {
+      "id": "MY-LEGACY-2000-1TO3",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "my-2025-2026",
+      "evaluationDate": "2026-01-15",
+      "sourceRefs": [
+        "Stamp-Act-1949-Pre-2025-Schedule"
+      ],
+      "input": {
+        "monthlyRent": "2000.00",
+        "termKey": "1to3",
+        "regime": "legacy",
+        "duplicateCopies": "0",
+        "securityMonths": "2",
+        "advanceMonths": "1",
+        "utilityMonths": "0.5",
+        "extraFees": "0.00"
+      },
+      "expected": {
+        "isLegacy": true,
+        "annualRentSen": "2400000",
+        "exemptSen": "240000",
+        "dutiableSen": "2160000",
+        "blocks": "87",
+        "ratePerBlockSen": "200",
+        "baseDutySen": "17400",
+        "totalStampDutySen": "17400"
+      },
+      "derivation": [
+        "(24,000 - 2,400) = 21,600 -> ceil(21,600 / 250) = 87 blocks * RM 2.00 = RM 174.00"
+      ]
+    },
+    {
+      "id": "MY-LEGACY-DATE-RULE-2024",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "my-pre-2025",
+      "evaluationDate": "2024-12-31",
+      "sourceRefs": [
+        "Stamp-Act-1949-Pre-2025-Schedule"
+      ],
+      "input": {
+        "monthlyRent": "2000.00",
+        "termKey": "1to3",
+        "regime": "current",
+        "duplicateCopies": "0",
+        "securityMonths": "2",
+        "advanceMonths": "1",
+        "utilityMonths": "0.5",
+        "extraFees": "0.00"
+      },
+      "expected": {
+        "isLegacy": true,
+        "exemptSen": "240000",
+        "blocks": "87",
+        "ratePerBlockSen": "200",
+        "baseDutySen": "17400",
+        "totalStampDutySen": "17400"
+      },
+      "derivation": [
+        "Evaluation date 2024-12-31 selects ruleSet my-pre-2025 (forceLegacy=true) regardless of regime toggle",
+        "(24,000 - 2,400) / 250 = 86.4 -> 87 * RM 2.00 = RM 174.00"
+      ]
+    },
+    {
+      "id": "MY-ODD-SEN-DEPOSIT-CONSERVATION",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "my-2025-2026",
+      "evaluationDate": "2026-01-15",
+      "sourceRefs": [
+        "my-tenancy-stamp/tools/verify.mjs"
+      ],
+      "input": {
+        "monthlyRent": "1755.55",
+        "termKey": "1to3",
+        "regime": "current",
+        "duplicateCopies": "2",
+        "securityMonths": "2",
+        "advanceMonths": "1",
+        "utilityMonths": "0.5",
+        "extraFees": "150.00"
+      },
+      "expected": {
+        "annualRentSen": "2106660",
+        "blocks": "85",
+        "baseDutySen": "25500",
+        "duplicateDutySen": "2000",
+        "totalStampDutySen": "27500",
+        "securityDepositSen": "351110",
+        "advanceRentalSen": "175555",
+        "utilityDepositSen": "87778",
+        "refundableTotalSen": "438888",
+        "nonRefundableTotalSen": "218055",
+        "extraFeesSen": "15000",
+        "totalMoveInCashSen": "656943"
+      },
+      "derivation": [
+        "1755.55 * 12 = 21066.60 -> ceil(21066.60 / 250) = 85 blocks * RM 3 = RM 255.00 + RM 20.00 = RM 275.00",
+        "sec = 351110, adv = 175555, util = round_half_up(175555 * 5 / 10) = 87778",
+        "refundable = 438888, nonRefundable = 175555 + 27500 + 15000 = 218055, total = 656943"
+      ]
+    },
+    {
+      "id": "MY-MAX-RENT-CAP",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "my-2025-2026",
+      "evaluationDate": "2026-01-15",
+      "sourceRefs": [
+        "S1:LHDN-Stamp-Act-1949-Item-49a-Finance-Act-2024"
+      ],
+      "input": {
+        "monthlyRent": "1000000.00",
+        "termKey": "gt5",
+        "regime": "current",
+        "duplicateCopies": "5",
+        "securityMonths": "2",
+        "advanceMonths": "1",
+        "utilityMonths": "0.5",
+        "extraFees": "0.00"
+      },
+      "expected": {
+        "annualRentSen": "1200000000",
+        "blocks": "48000",
+        "baseDutySen": "33600000",
+        "duplicateDutySen": "5000",
+        "totalStampDutySen": "33605000",
+        "latePenaltyLe3mSen": "3360000",
+        "latePenaltyGt3mSen": "6720000"
+      },
+      "derivation": [
+        "1,000,000 * 12 = 12,000,000 -> 48,000 blocks * RM 7 = RM 336,000.00 + RM 50.00 = RM 336,050.00",
+        "latePenalty: 10% of 336,000 = RM 33,600.00; 20% = RM 67,200.00"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "MY-TENANCY-AMOUNT-001: Non-negative MYR up to RM 1,000,000.00 with 2 decimal sen precision",
+      "digits": 2,
+      "decimal": ".",
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "100000000",
+      "grouped": [
+        "2,000.00",
+        200000
+      ],
+      "extra": [
+        [
+          "1,23",
+          null
+        ],
+        [
+          "２０００.０１",
+          200001
+        ],
+        [
+          "-50",
+          null
+        ],
+        [
+          "1000000.01",
+          null
+        ],
+        [
+          "2000.005",
+          null
+        ],
+        [
+          "9007199254740992",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "monthlyRentField": {
+        "basis": "MY-TENANCY-FIELD-RENT: Invalid rent retracts total stamp duty and recovers cleanly",
+        "field": "monthlyRent",
+        "outputId": "totalStampDutySen",
+        "valid": [
+          "2000.00",
+          10600
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "2000.005",
+            null
+          ],
+          [
+            "1,2,3",
+            null
+          ],
+          [
+            "1000000.01",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "2,000.01",
+            10700
+          ]
+        ]
+      },
+      "duplicateCopiesField": {
+        "basis": "MY-TENANCY-FIELD-DUP: Duplicate copies bounded 0..5 integer",
+        "field": "duplicateCopies",
+        "outputId": "totalStampDutySen",
+        "valid": [
+          "1",
+          10600
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "6",
+            null
+          ],
+          [
+            "1.5",
+            null
+          ],
+          [
+            "0",
+            9600
+          ],
+          [
+            "2",
+            11600
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "rm250BlockBoundary": {
+        "basis": "MY-TENANCY-BOUNDARY-RM250: Annual rent crossing RM 250 block ceilings",
+        "field": "monthlyRent",
+        "outputId": "totalStampDutySen",
+        "before": [
+          "2000.00",
+          10600
+        ],
+        "at": [
+          "2000.01",
+          10700
+        ],
+        "after": [
+          "2020.84",
+          10800
+        ]
+      },
+      "minDutyFloorBoundary": {
+        "basis": "MY-TENANCY-BOUNDARY-SEC36CB: Sec. 36CB RM 10 minimum floor vs zero rent",
+        "field": "monthlyRent",
+        "outputId": "baseDutySen",
+        "before": [
+          {
+            "monthlyRent": "0.00",
+            "duplicateCopies": "0"
+          },
+          0
+        ],
+        "at": [
+          {
+            "monthlyRent": "150.00",
+            "duplicateCopies": "0"
+          },
+          1000
+        ],
+        "after": [
+          {
+            "monthlyRent": "208.34",
+            "duplicateCopies": "0"
+          },
+          1100
+        ]
+      },
+      "regimeAndTermBoundary": {
+        "basis": "MY-TENANCY-BOUNDARY-REGIME: Pre-2025 legacy schedule vs 2025-2026 Finance Act 2024 schedule",
+        "field": "regime",
+        "outputId": "baseDutySen",
+        "before": [
+          {
+            "regime": "legacy",
+            "termKey": "1to3",
+            "duplicateCopies": "0"
+          },
+          17400
+        ],
+        "at": [
+          {
+            "regime": "current",
+            "termKey": "1to3",
+            "duplicateCopies": "0"
+          },
+          28800
+        ],
+        "after": [
+          {
+            "regime": "current",
+            "termKey": "3to5",
+            "duplicateCopies": "0"
+          },
+          48000
+        ]
+      }
+    }
+  }
+}

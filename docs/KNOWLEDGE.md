@@ -33,6 +33,9 @@
 ### 踩坑與解法
 - `2026-12-27`｜`R161` 限縮 `@media screen { [hidden] }` 後的 A4 列印陷阱｜`.ledger-dl > div { display: flex }` 在 `@media print` 會蓋過原生 `[hidden]` 導致未啟用條目印出，且未限定 `screen` 的 `@media (min-width: 900px)` 會將 `.workspace` 鎖成 50% 左欄。解法：雙欄規則改 `@media screen and (min-width: 900px)`、`@media print` 補 `.workspace { display: block; }` 與 `[hidden] { display: none !important; }`（主表單靠 `.is-active` 顯示不用 `[hidden]`）。已提報共通提案 `R202`。 `[promote:global]`
 - `2026-12-27`｜`<summary>` 設 `display: flex` 導致折疊箭頭消失｜覆寫 `list-item` 後失去原生三角形提示。解法：保留 `display: flex; justify-content: space-between;` 並顯式加入統一線條感旋轉 `.chev` SVG。
+- `2027-01-01`｜A 軌 `calculator-kit` 同位取代（`v002`）｜將 `calc.js` 轉為相容轉接層，100% 法規運算委派 `calc-kit.js` + `calc-descriptor.js`（`descriptor.json` 含 `my-pre-2025` 與 `my-2025-2026` 半開區間規則集、`LAW_META.reviewDue` 維持 `'2027-01-01'` 不自動順延）；保留既有 `MY-TENANCY-STAMP-P2-001` 修正，新增 Finance Act 2024 Sec. 47A 逾期罰款估算輸出（僅逾期且租金 > 0 顯示）及 `my-tenancy-stamp.state.v2` 非破壞遷移＋`v1` 無損鏡像。
+- `2027-01-01`｜`calculator-kit` `logic.if`／`lookup.exact` 型別陷阱｜`$p.*` 與 `lookup.exact` 回傳原始 JSON 字串而非 `BigInt`，若未經過 `math.*` 節點直接由 `logic.if` 輸出，在 `batch-probes.mjs` 嚴格比對時會出現 `'1000' !== 1000`。解法：在 `descriptor.json` 透過 `math.add(ref, { int: "0" })` 正規化為 `BigInt` 後再輸出。 `[promote:global]`
+- `2027-01-01`｜`toSen(1.005)` 浮點誤差｜舊版 `Math.round(1.005 * 100)` 得 `100`，改委派 `CalculatorKit.roundMajorNumberToMinorBigInt(n, 2, 'HALF_UP')` 精確得 `101 sen`。
 
 ### 🚫 故意不做／已否決方案
 - `2026-12-27`｜不在本版內建房客／屋主個資欄位（身分證 NRIC、地址、銀行帳號），守住純工具 80/20 極簡與零個資隱私底線；A4 列印改提供實體簽名線供線下填寫。

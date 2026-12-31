@@ -1,0 +1,54 @@
+{
+  "version": "2.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "MY-TENANCY-AMOUNT-001: Non-negative MYR up to RM 1,000,000.00 with 2 decimal sen precision",
+      "regional": true
+    },
+    "monthlyRentField": {
+      "kind": "field",
+      "basis": "MY-TENANCY-FIELD-RENT: Invalid rent retracts total stamp duty and recovers cleanly",
+      "regional": true
+    },
+    "duplicateCopiesField": {
+      "kind": "field",
+      "basis": "MY-TENANCY-FIELD-DUP: Duplicate copies bounded 0..5 integer",
+      "regional": true
+    },
+    "rm250BlockBoundary": {
+      "kind": "boundary",
+      "basis": "MY-TENANCY-BOUNDARY-RM250: Annual rent crossing RM 250 block ceilings",
+      "regional": true
+    },
+    "minDutyFloorBoundary": {
+      "kind": "boundary",
+      "basis": "MY-TENANCY-BOUNDARY-SEC36CB: Sec. 36CB RM 10 minimum floor vs zero rent",
+      "regional": true
+    },
+    "regimeAndTermBoundary": {
+      "kind": "boundary",
+      "basis": "MY-TENANCY-BOUNDARY-REGIME: Pre-2025 legacy schedule vs 2025-2026 Finance Act 2024 schedule",
+      "regional": true
+    }
+  }
+}

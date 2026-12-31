@@ -4,11 +4,25 @@
 
 - **產品名稱**：MY Tenancy Stamp & Deposit（中文：馬來西亞租約印花稅與押金）
 - **地區分類**：**(A) 類硬法規／硬格式地區限定 App**，`data-region="MY"`（Malaysia）
-- **目前版本**：`v001 · Beta`（僅含 `[ms, en]` 雙語介面，轉正摘 `Beta` 前須補齊全 18 語介面）
-- **GitHub 狀態**：**待 GH 發布員統一建倉、推送、啟用 Pages 與投遞 directory-queue**（已完成乾淨本機 `main` 提交與 Local `catalog.mjs` 登記）
+- **目前版本**：`v002 · Beta`（僅含 `[ms, en]` 雙語介面，轉正摘 `Beta` 前須補齊全 18 語介面）
+- **架構**：已完成 A 軌 `calculator-kit` 同位取代（`calc-kit.js` + `calc-descriptor.js` + `tools/calculator-kit/descriptor.json` + `tools/oracles/index.json` + `tools/batch-profile.json` + `tools/batch-probes.mjs`；`calc.js` 轉為純相容轉接層，100% 法規運算委派 `CalculatorKit.createCalculatorEngine(CalculatorDescriptor)`）
+- **GitHub 狀態**：**即將推送 `v002` 至 `origin/main` 並投遞 `directory-queue`**
 - **已提報共通提案**：`R202`（`proposed`，id `3034` — R161 列印 `[hidden]` 與雙欄重設建議）
 
-## 評審團 2.1 與自動化驗收紀錄（2026-12-27）
+## A 軌 `calculator-kit` 同位取代與驗收紀錄（2027-01-01 · v002）
+
+- **Parity Matrix（零功能閹割）**：
+  - `preserved`：Stamp Act 1949 Item 49(a) 2025–2026（`RM 1/3/5/7` per RM 250 ceiling block）、Finance Act 2024 取消 RM 2,400 免稅額與 Sec. 36CB RM 10 最低稅額、副本 RM 10（零租 0 稅）、2025 前舊制切換＋`my-pre-2025` 日期規則集、`2+1+0.5` 押金守恆、額外行政／門禁卡費、`Date.UTC` 30 天期限、`[ms, en]` 雙語、`R110`／`R053`／`R161` A4 列印、`#reviewDueBanner`（`reviewDue` 維持 `'2027-01-01'` 未自動順延）。
+  - `improved`：① 保留 `v002` 既有 `MY-TENANCY-STAMP-P2-001` 修正（零租金時隱藏 `rowDupWrap`，避免出現 `1 × RM 10 = RM 0.00` 矛盾算式）；② 依 `docs/LAW-SPEC.md` 與 Finance Act 2024 Sec. 47A 新增逾期罰款估算輸出（`≤3 個月 max(RM 50, 10%)`、`>3 個月 max(RM 100, 20%)`），僅於逾期且租金 > 0 時顯示於 `#deadlineCard`；③ 修正 `toSen(1.005)` 浮點誤差（改 `roundMajorNumberToMinorBigInt` 得 `101 sen`）；④ 新增 `my-tenancy-stamp.state.v2` 非破壞遷移並保留 `my-tenancy-stamp.state` 無損鏡像供回退 `v001`。
+- **評審團 2.1 自評（實看桌機 `1280×800` × 3 態 + 手機 `390×844` × 2 分頁截圖）**：**95 / 100**（0 P0、0 P1；`R105`/`R161` 🟢、`R110` 🟢、`R099`/`R127` 🟢、`R053` 🟢、`R130` 🟢、`R203` 1 秒最短路徑 🟢）
+- **自動化驗收全綠**：
+  - `check-law-spec.mjs my-tenancy-stamp --require-r0-verified`：`r0Verified: true`（0 error / 0 warn）
+  - 三方對拍（舊版 `tools/legacy-calc-baseline.cjs` × 新版 × 獨立 Oracle）：**1,241 / 1,241 matched**（4,964 條守恆／不變量全過，0 退步 / 0 未決）、12 / 12 Oracle 全過、M01–M13 + M14(boundary) 突變全攔截、雙向 `v1 <-> v2` 回退與損毀／未來 schema 保護全過
+  - `node --test tools/verify.mjs`：**22 / 22 通過**（含新增 `calculator-kit` 遷移差異與 `v1 <-> v2` 儲存遷移回歸測試）
+  - `verify-calc-app.mjs my-tenancy-stamp --require-law-spec --smoke`：`ok: true`（12 Oracle、6 R230 探針、`stability-lint --strict` **0 error / 0 warn**、`stability-smoke` **8 / 8**）
+  - 無頭 Chrome 實機量測（R221 合規）：桌機 `1280×800` `header=46px`、`shRatio=1.00`、`overflowX=false`、`consoleErrors=[]`；手機 `390×844` `header=46px`、`tinyControls=[]`、`Calculator shRatio=1.04`、`Breakdown & A4 shRatio=1.13`、`overflowX=false`；`file://offline.html` 載入正常、`hasCalcKit=true`
+
+## 前次評審團 2.1 與自動化驗收紀錄（2026-12-27 · v001）
 
 - **評審團 2.1 最終分數**：**94 / 100**（第二輪複驗：0 P0、0 P1；R105/R161 🟢、R110 🟢、R099/R127 🟢、R053 🟢、R130 🟢、R132/R170 🟢）
 - **`node --test tools/verify.mjs`**：20/20 通過（含 `LAW_META`、`Stamp Act 1949` 2025–2026 現行制／2025 前舊制、RM 10 最低稅額、`sen` 守恆、`Date.UTC()` 30 天期限、`[ms, en]` 回退、18 語 `directory-names.json`、`offline.html` 白名單、SW 一致性）
@@ -53,3 +67,6 @@
 - **正式網址**：https://peterkuo.github.io/my-tenancy-stamp/
 - **發布版號**：v001
 - **公關佇列**：已透過 `publish-app.mjs my-tenancy-stamp --sync --queue` 投遞至 `webApps` 待合批收錄。
+
+- `2026-12-29` `v002` 本機候選修正 `MY-TENANCY-STAMP-P2-001`（副本一乘十列零），已於本次 `v002` `calculator-kit` 同位取代中完整保留並納入 `verify.mjs` 與截圖驗證。
+- `2027-01-01` `v002` 完成 A 軌 `calculator-kit` 同位取代與全套驗收（準備提交推送與投遞 `directory-queue`）。

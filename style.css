@@ -582,6 +582,12 @@ button:active { filter: brightness(0.92); }
   border: 1px solid var(--warn-border);
 }
 
+.deadline-penalty {
+  width: 100%;
+  font-size: 0.78rem;
+  opacity: 0.92;
+}
+
 .section-subhead {
   margin: 0;
   font-size: 0.86rem;

@@ -3,6 +3,10 @@
 const el = id => document.getElementById(id);
 const langStorageKey = 'my-tenancy-stamp.language';
 const stateStorageKey = 'my-tenancy-stamp.state';
+const stateV2StorageKey = 'my-tenancy-stamp.state.v2';
+const STATE_SCHEMA_VERSION = 2;
+let stateRevision = 0;
+let canWriteV2 = true;
 
 const language = el('language');
 const dialog = document.querySelector('dialog');
@@ -65,17 +69,67 @@ function t(key) {
   return dict[key] ?? messages.en[key] ?? '';
 }
 
+function isValidV2Record(obj) {
+  return Boolean(
+    obj && typeof obj === 'object' &&
+    obj.schemaVersion === STATE_SCHEMA_VERSION &&
+    obj.config && typeof obj.config === 'object'
+  );
+}
+
 function loadState() {
   try {
+    const rawV2 = localStorage.getItem(stateV2StorageKey);
+    if (rawV2 !== null) {
+      let parsedV2 = null;
+      try {
+        parsedV2 = JSON.parse(rawV2);
+      } catch {
+        canWriteV2 = false;
+      }
+      if (parsedV2 && typeof parsedV2.schemaVersion === 'number' && parsedV2.schemaVersion > STATE_SCHEMA_VERSION) {
+        canWriteV2 = false;
+      } else if (isValidV2Record(parsedV2)) {
+        stateRevision = Number.isInteger(parsedV2.revision) && parsedV2.revision >= 0 ? parsedV2.revision : 0;
+        return normalizeConfig(parsedV2.config);
+      } else {
+        canWriteV2 = false;
+      }
+    }
+  } catch {}
+  try {
     const raw = localStorage.getItem(stateStorageKey);
-    if (raw) return normalizeConfig(JSON.parse(raw));
+    if (raw !== null) {
+      const migrated = normalizeConfig(JSON.parse(raw));
+      if (canWriteV2) {
+        try {
+          const payload = JSON.stringify({ schemaVersion: STATE_SCHEMA_VERSION, revision: 1, config: migrated });
+          if (localStorage.getItem(stateV2StorageKey) === null) {
+            localStorage.setItem(stateV2StorageKey, payload);
+            if (localStorage.getItem(stateV2StorageKey) === payload) {
+              stateRevision = 1;
+            }
+          }
+        } catch {}
+      }
+      return migrated;
+    }
   } catch {}
   return normalizeConfig(DEFAULT_STATE);
 }
 
 function saveState(nextState) {
   try {
+    // Lossless v1 mirror keeps rollback to v001 safe.
     localStorage.setItem(stateStorageKey, JSON.stringify(nextState));
+  } catch {}
+  if (!canWriteV2) return;
+  try {
+    stateRevision += 1;
+    localStorage.setItem(
+      stateV2StorageKey,
+      JSON.stringify({ schemaVersion: STATE_SCHEMA_VERSION, revision: stateRevision, config: nextState })
+    );
   } catch {}
 }
 
@@ -140,19 +194,31 @@ function render() {
   if (deadline.valid) {
     el('deadlineCard').hidden = false;
     el('deadlineCard').classList.toggle('is-overdue', deadline.isOverdue);
+    const penaltyNote = el('deadlinePenaltyNote');
     if (deadline.isOverdue) {
       el('deadlineText').textContent = t('deadlineOverdue')
         .replaceAll('{date}', deadline.deadlineIso)
         .replaceAll('{days}', String(Math.abs(deadline.daysRemaining)));
+      if (stamp.annualRentSen > 0) {
+        penaltyNote.textContent = t('deadlinePenaltyNote')
+          .replaceAll('{le3m}', formatRM(stamp.latePenaltyLe3mSen))
+          .replaceAll('{gt3m}', formatRM(stamp.latePenaltyGt3mSen));
+        penaltyNote.hidden = false;
+      } else {
+        penaltyNote.hidden = true;
+      }
     } else if (deadline.daysRemaining === 0) {
       el('deadlineText').textContent = t('deadlineDueToday').replaceAll('{date}', deadline.deadlineIso);
+      penaltyNote.hidden = true;
     } else {
       el('deadlineText').textContent = t('deadlineOnTrack')
         .replaceAll('{date}', deadline.deadlineIso)
         .replaceAll('{days}', String(deadline.daysRemaining));
+      penaltyNote.hidden = true;
     }
   } else {
     el('deadlineCard').hidden = true;
+    el('deadlinePenaltyNote').hidden = true;
   }
 
   el('valAnnualRent').textContent = formatRM(stamp.annualRentSen);
@@ -166,7 +232,7 @@ function render() {
   el('valMinDuty').textContent = formatRM(MIN_INSTRUMENT_DUTY_SEN);
 
   el('valBaseDuty').textContent = formatRM(stamp.baseDutySen);
-  el('rowDupWrap').hidden = stamp.duplicateCopies === 0;
+  el('rowDupWrap').hidden = stamp.duplicateCopies === 0 || stamp.duplicateDutySen === 0;
   el('lblDupCopies').textContent = t('rowDupCopies').replaceAll('{count}', String(stamp.duplicateCopies));
   el('valDupDuty').textContent = formatRM(stamp.duplicateDutySen);
   el('valStampSubtotal').textContent = stampStr;

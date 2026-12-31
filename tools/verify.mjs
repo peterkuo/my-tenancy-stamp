@@ -447,3 +447,119 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('calculator-kit migration: legacy baseline parity, MY-TENANCY-STAMP-P2-001, 2024 ruleSet, Sec. 47A penalty & float-free toSen', () => {
+  const legacy = createRequire(import.meta.url)('./legacy-calc-baseline.cjs');
+  const oracleDoc = JSON.parse(read('tools/oracles/index.json'));
+  const kit = createRequire(import.meta.url)('../calc-kit.js');
+  const desc = createRequire(import.meta.url)('../calc-descriptor.js');
+  const engine = kit.createCalculatorEngine(desc);
+
+  // Verify every independent Oracle case directly against the self-contained calculator-kit engine
+  for (const oc of oracleDoc.cases) {
+    const res = engine.evaluate(oc.input, { evaluationDate: oc.evaluationDate });
+    assert.equal(res.actionsAllowed, true, oc.id + ' blocked: ' + res.reason);
+    for (const [k, want] of Object.entries(oc.expected)) {
+      const gotVal = res.snapshot.outputs[k];
+      const got = typeof gotVal === 'bigint' ? gotVal.toString() : gotVal;
+      assert.deepEqual(got, want, `${oc.id}.${k}`);
+    }
+  }
+
+  // Half-open ruleSet rejects 2027-01-01 instead of silently reusing 2026 rates
+  const futureRes = engine.evaluate(oracleDoc.cases[0].input, { evaluationDate: '2027-01-01' });
+  assert.equal(futureRes.actionsAllowed, false);
+  assert.equal(futureRes.status, 'notApplicable');
+
+  // Exact HALF_UP toSen avoids IEEE-754 Math.round(1.005 * 100) === 100 defect
+  assert.equal(calc.toSen(1.005), 101);
+  assert.equal(calc.toSen('2000.01'), 200001);
+
+  // Differential parity across legacy baseline and calculator-kit adapter on representative + boundary matrix
+  const rents = [0, 1, 10000, 15000, 20000, 20833, 20834, 155000, 175555, 200000, 200001, 202084, 300000, 500000, 100000000];
+  const terms = ['le1', '1to3', '3to5', 'gt5'];
+  const regimes = ['current', 'legacy'];
+  const now = new Date('2026-06-01T00:00:00Z');
+  for (const r of rents) {
+    for (const termKey of terms) {
+      for (const regime of regimes) {
+        const inp = { monthlyRentSen: r, termKey, regime, duplicateCopies: r % 6, securityMonths: 2, advanceMonths: 1, utilityMonths: 0.5, extraFeesSen: r === 0 ? 0 : 1500 };
+        const a = legacy.calculateTenancy(inp, now);
+        const b = calc.calculateTenancy(inp, now);
+        for (const k of ['annualRentSen', 'exemptSen', 'dutiableSen', 'blocks', 'ratePerBlockSen', 'rawBaseDutySen', 'minDutyApplied', 'baseDutySen', 'duplicateDutySen', 'totalStampDutySen']) {
+          assert.equal(b.stamp[k], a.stamp[k], `${r}/${termKey}/${regime}.${k}`);
+        }
+        assert.equal(b.refundableTotalSen, a.refundableTotalSen);
+        assert.equal(b.nonRefundableTotalSen, a.nonRefundableTotalSen);
+        assert.equal(b.totalMoveInCashSen, a.totalMoveInCashSen);
+        assert.equal(b.refundableTotalSen + b.nonRefundableTotalSen, b.totalMoveInCashSen);
+      }
+    }
+  }
+
+  // MY-TENANCY-STAMP-P2-001: zero rent hides duplicate copies row (0, 1, 2 copies); positive rent shows only when copies > 0
+  const appSrc = read('app.js');
+  assert.match(appSrc, /el\('rowDupWrap'\)\.hidden\s*=\s*stamp\.duplicateCopies === 0 \|\| stamp\.duplicateDutySen === 0;/);
+  for (const copies of [0, 1, 2]) {
+    const z = calc.calculateStampDuty(0, 'le1', copies, 'current');
+    assert.equal(z.duplicateDutySen, 0);
+    assert.equal(z.totalStampDutySen, 0);
+    const p = calc.calculateStampDuty(200_001, 'le1', copies, 'current');
+    assert.equal(p.duplicateDutySen, copies * 1000);
+    assert.equal(p.totalStampDutySen, 9700 + copies * 1000);
+  }
+});
+
+test('non-destructive state v1 -> v2 migration preserves corrupt/future v2 and mirrors v1 for safe rollback', () => {
+  const appSrc = read('app.js');
+  assert.match(appSrc, /my-tenancy-stamp\.state\.v2/);
+  assert.match(appSrc, /parsedV2\.schemaVersion > STATE_SCHEMA_VERSION/);
+  // Extract loadState/saveState behavior in an isolated VM
+  function runStorage(initial) {
+    const data = new Map(Object.entries(initial));
+    const localStorage = {
+      getItem: k => data.has(k) ? data.get(k) : null,
+      setItem: (k, v) => data.set(String(k), String(v)),
+      removeItem: k => data.delete(k)
+    };
+    const snippet = [
+      'const stateStorageKey = "my-tenancy-stamp.state";',
+      'const stateV2StorageKey = "my-tenancy-stamp.state.v2";',
+      'const STATE_SCHEMA_VERSION = 2;',
+      'let stateRevision = 0;',
+      'let canWriteV2 = true;',
+      'const DEFAULT_STATE = Object.freeze({ monthlyRentSen: 200000, termKey: "le1", regime: "current", duplicateCopies: 1, securityMonths: 2, advanceMonths: 1, utilityMonths: 0.5, extraFeesSen: 0, signDate: "" });',
+      appSrc.slice(appSrc.indexOf('function isValidV2Record'), appSrc.indexOf('let state = loadState();')),
+      'globalThis.__api = { loadState, saveState, canWrite: () => canWriteV2 };'
+    ].join('\n');
+    const ctx = { localStorage, normalizeConfig: calc.normalizeConfig, DEFAULT_STATE: null, globalThis: {} };
+    ctx.globalThis = ctx;
+    runInNewContext(snippet, ctx);
+    return { data, api: ctx.__api };
+  }
+
+  // Case A: migrate v1 -> v2, keep v1, save edits to both v2 and lossless v1 mirror
+  const a = runStorage({ 'my-tenancy-stamp.state': JSON.stringify({ monthlyRentSen: 250000, termKey: '1to3', duplicateCopies: 2 }) });
+  const loadedA = a.api.loadState();
+  assert.equal(loadedA.monthlyRentSen, 250000);
+  assert.equal(JSON.parse(a.data.get('my-tenancy-stamp.state.v2')).schemaVersion, 2);
+  a.api.saveState({ ...loadedA, monthlyRentSen: 320000 });
+  assert.equal(JSON.parse(a.data.get('my-tenancy-stamp.state')).monthlyRentSen, 320000);
+  assert.equal(JSON.parse(a.data.get('my-tenancy-stamp.state.v2')).config.monthlyRentSen, 320000);
+
+  // Case B: corrupt v2 preserved untouched (canWriteV2 = false)
+  const b = runStorage({ 'my-tenancy-stamp.state.v2': '{corrupt' });
+  const loadedB = b.api.loadState();
+  assert.equal(loadedB.monthlyRentSen, 200000);
+  assert.equal(b.api.canWrite(), false);
+  b.api.saveState({ ...loadedB, monthlyRentSen: 150000 });
+  assert.equal(b.data.get('my-tenancy-stamp.state.v2'), '{corrupt');
+
+  // Case C: future schemaVersion v2 preserved untouched
+  const futurePayload = JSON.stringify({ schemaVersion: 99, config: { monthlyRentSen: 999900 } });
+  const c = runStorage({ 'my-tenancy-stamp.state.v2': futurePayload });
+  c.api.loadState();
+  assert.equal(c.api.canWrite(), false);
+  c.api.saveState({ ...calc.normalizeConfig({ monthlyRentSen: 180000 }) });
+  assert.equal(c.data.get('my-tenancy-stamp.state.v2'), futurePayload);
+});
